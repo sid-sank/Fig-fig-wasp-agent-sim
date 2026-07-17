@@ -20,7 +20,7 @@ def tree_grid(space, dist):
 	grid = np.vstack((X, Y))
 	return(grid)
 
-#Todo see if transposing the matrix would speed up your code
+# TODO: see if transposing the matrix would speed up your code
 
 def distance_matrix(trees):
 	N = trees.shape[1]
@@ -40,6 +40,7 @@ def angle_matrix(trees):
 		mat[i] = angle
 	return(mat)
 
+# TODO: Figure out angle corrections (peridodicity + area of overlap)
 def angle_limits(dist, ang, r):
 	offset = np.degrees(np.arcsin(r / dist))
 	min_mat = ang - offset
@@ -59,26 +60,68 @@ Fig phenophase codes
 
 """
 
+# TODO: change function of time generation
+# TODO: check continuity correction on round function
+# TODO: sometimes the functions can inherently generate a t=0 which is problematic
+def update_state(phases, times, phase_params):
+	times = times - 1
+	new_times = np.zeros(np.sum(times <= 0))
+	changing_phases = phases[times <= 0]
+	for phase, params in enumerate(phase_params):
+		n = np.sum(changing_phases == phase) 
+		phase_times = np.round(np.random.normal(loc = params[0], scale = params[1], size = n))
+		new_times[changing_phases == phase] = phase_times
+	phases[times <= 0] += 1
+	phases[phases >= 7] = 0 
+	times[times <= 0] = new_times	
+	return phases, times
 
-def tree_state_time_init(state, lengths):
+def tree_states_init(n, phase_params):
+	phases =  np.random.randint(0, 6, size = n)
+	times = np.zeros(n)
+	s, times = update_state(phases, times, phase_params)
+	return phases, times
 
-
-	
-
-
-def tree_states_init(n):
-	states =  np.random.randint(0, 6, size = n)
-	return states
 
 
 # Constants to be defined
 
-
-
+# List of tree coordinates
 trees = tree_grid(space_size, 99)
+
+# Fig phenophases and their lengths
+"""
+Fig phenophase codes
+
+format represents:
+value stored in model  - phase code and variable phase lenght is assigned to) phase description
+
+1 - a) pre-receptive phase where synconia are developing
+2 - b) receptive phase where pollinators can enter the tree
+3 - c) post pollination/ developmentas phase where wasp eggs develop
+4 - d) emergence phase where wasps begin dispersal
+5 - e) fruit ripening phase where fruits develop seeds
+0 - f) gap phase where there are no synconia
+"""
+a = (10, 3)
+b = (3, 1)
+c = (14, 2)
+d = (2, 1)
+e = (15, 3)
+f = (40, 5)
+
+phase_params = [f, a, b, c, d, e]
+
+
+# Code execution
 
 distances = distance_matrix(trees)
 angles = angle_matrix(trees)
+phases, times = tree_states_init(10, phase_params)
+for i in range(5):
+	phases, times = update_state(phases, times, phase_params)
+	
 
-#Maybe track where the minor arc overlaps +/- 180
+
+# TODO: Maybe track where the minor arc overlaps +/- 180
 
