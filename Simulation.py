@@ -19,22 +19,12 @@ def tree_grid(space, dist):
 	grid = np.vstack((X, Y))
 	return(grid)
 
-# TODO: see if transposing the matrix would speed up your code
-def distance_matrix_v(trees):
+def distance_matrix(trees):
 	a_1 = np.reshape(trees, (2, trees.shape[1], 1))
 	a_2 = np.reshape(trees, (2, 1, trees.shape[1]))
 	mat = a_2 - a_1
 	mat = np.sqrt(np.sum(mat ** 2, axis = 0))
 	return mat
-
-def distance_matrix_l(trees):
-	N = trees.shape[1]
-	mat = np.zeros((N,N))
-	for i in range(N):
-		diff = trees - np.reshape(trees[:, i], (2,1))
-		dist = np.sqrt(np.sum(diff ** 2, axis = 0))
-		mat[i] = dist
-	return(mat + np.identity(N))
 
 def angle_matrix(trees):
 	N = trees.shape[1]
@@ -65,35 +55,34 @@ Fig phenophase codes
 
 """
 
-# TODO: change function (distirbution) of time generation
+# TODO: change function (distribution) of time generation
 # TODO: check continuity correction on round function
 # TODO: sometimes the functions can inherently generate a t=0 which is problematic
-def update_state(phases, times, phase_params):
+def update_state(phases, times, phase_params, fruits, fruit_params):
 	times = times - 1
+	phases[times <= 0] += 1
+	phases[phases >= 6] = 0 
 	new_times = np.zeros(np.sum(times <= 0))
 	changing_phases = phases[times <= 0]
 	for phase, params in enumerate(phase_params):
 		n = np.sum(changing_phases == phase) 
 		phase_times = np.round(np.random.normal(loc = params[0], scale = params[1], size = n))
 		new_times[changing_phases == phase] = phase_times
-	phases[times <= 0] += 1
-	phases[phases >= 7] = 0 
+		if phase == 0:
+			new_fruits = np.round(np.random.normal(loc = fruit_params[0], scale = fruit_params[1], size = n))
+			new_fruit_trees = (times <= 0) & (phases == 0)
+			fruits[new_fruit_trees] = new_fruits
 	times[times <= 0] = new_times	
-	return phases, times
-
-def update_fruits(phases, fruits, fruit_params):
-	n = np.sum(phases == 0)
-	new_fruits = np.random.normal(loc = fruit_params[0], scale = fruit_params[1], size = n)
-	phases[phases == 0] = new_fruits
-	return fruits
+	return phases, times, fruits
 
 #TODO: all trees will not change phenophase at the same time initially, figure out how to make this more representative
 def tree_states_init(n, phase_params, fruit_params):
 	phases =  np.random.randint(0, 6, size = n)
 	times = np.zeros(n)
-	fruits = np.random.normal(loc = fruit_params[0], scale = fruit_params[1], size = n)
-	times = update_state(phases, times, phase_params)[1]
-	fruits = update_fruits(phases, fruits, fruit_params)
+	fruits = np.round(np.random.normal(loc = fruit_params[0], scale = fruit_params[1], size = n))
+	for phase, params in enumerate(phase_params):
+		n = np.sum(phases == phase)
+		times[phases == phase] = np.round(np.random.uniform(0, params[0], n))
 	return phases, times, fruits
 
 def wasps_init(phases):
@@ -102,13 +91,22 @@ def wasps_init(phases):
 	wasps[populated_trees] = np.round(np.random.normal(loc = 100, scale = 10, size = np.sum(populated_trees)))
 	return wasps
 
+#TODO: Implement power law dist for distances
+def detetct_collisions(N, tree_distances):
+	angles = np.random.uniform(0, 360, N)
+	# distances = np.random.normal(200, 50, N)
+	distances = np.array([0, 1, 2, 3]) * np.sqrt(2)
+	within_dist = distances[None, :] <= tree_distances[:, None]
+	print(within_dist)
+	
+
+
 # Constants to be defined
 
 # List of tree coordinates
 trees = tree_grid(space_size, 99)
 
 
-# Fig phenophasenp.isin(phases, [2, 3, 4])
 """
 Fig phenophase codes
 
@@ -125,28 +123,28 @@ value stored in model  - phase code and variable phase lenght is assigned to) ph
 a = (10, 3)
 b = (3, 1)
 c = (14, 2)
-d = (2, 1)
+d = (2, 1) #TODO: reduce sd
 e = (15, 3)
 f = (40, 5)
 
 phase_params = [f, a, b, c, d, e]
 fruit_params = (500, 50)
 
-# Code execution
-
-# distances = distance_matrix(trees)
-# angles = angle_matrix(trees)
-# phases, times, fruits = tree_states_init(10, phase_params, fruit_params)
-# wasps = wasps_init(phases)
-# print(phases, "\n", wasps)
-# for i in range(5):
-# 	phases, times = update_state(phases, times, phase_params)
-# 	fruits = update_fruits(phases, fruits, fruit_params)
-
 trees = np.array([[1,2,3,4,5],[1,2,3,4,5]])
 
 
-distance_matrix_l(trees)
+# Code execution
+
+distances = distance_matrix(trees)
+angles = angle_matrix(trees)
+phases, times, fruits = tree_states_init(5, phase_params, fruit_params)
+wasps = wasps_init(phases)
+print(phases, "\n", wasps, "\n", fruits)
+for i in range(20):
+	phases, times, fruits = update_state(phases, times, phase_params, fruits, fruit_params)
+	print(phases, times, fruits)
+
+
 
 # TODO: Maybe track where the minor arc overlaps +/- 180
 
