@@ -19,6 +19,7 @@ def tree_grid(space, dist):
 	grid = np.vstack((X, Y))
 	return(grid)
 
+#TODO: add exception for the case where trees are very close
 def distance_matrix(trees):
 	a_1 = np.reshape(trees, (2, trees.shape[1], 1))
 	a_2 = np.reshape(trees, (2, 1, trees.shape[1]))
@@ -27,21 +28,32 @@ def distance_matrix(trees):
 	return mat
 
 def angle_matrix(trees):
-	N = trees.shape[1]
-	mat = np.zeros((N,N))
-	for i in range(N):
-		diff = trees - np.reshape(trees[:, i], (2,1))
-		angle = np.degrees(np.arctan2(diff[1], diff[0]))
-		mat[i] = angle
+	a_1 = np.reshape(trees, (2, trees.shape[1], 1))
+	a_2 = np.reshape(trees, (2, 1, trees.shape[1]))
+	mat = a_2 - a_1
+	mat = np.degrees(np.arctan2(mat[1], mat[0]))
+	mat[mat < 0] += 360
 	return(mat)
 
 # TODO: Figure out angle corrections (peridodicity + area of overlap)
 def angle_limits(dist, ang, r):
-	offset = np.degrees(np.arcsin(r / dist))
+	offset = np.degrees(np.arcsin(np.clip(r / dist, -1, 1)))
 	min_mat = ang - offset
-	# min_mat[min_mat <]
 	max_mat = ang + offset
-	return min_mat, max_mat
+	min_mat = np.where(np.isclose(min_mat, 0, atol = 1e-9), 0, min_mat)
+	max_mat = np.where(np.isclose(min_mat, 360, atol = 1e-9), 360, max_mat)
+	greater_mask = max_mat > 360
+	lesser_mask = min_mat < 0	
+	max_mat[greater_mask] -= 360
+	min_mat[lesser_mask] += 360
+	rollover_mat = np.zeros(ang.shape, dtype = bool)
+	rollover_mat[greater_mask | lesser_mask] = True
+	min_mat_corrected = np.where(rollover_mat, max_mat, min_mat)
+	max_mat_corrected = np.where(rollover_mat, min_mat, min_mat)
+	proximity_mask = dist < r 
+	max_mat_corrected[proximity_mask] = 360
+	min_mat_corrected[proximity_mask] = 0
+	return min_mat_corrected, max_mat_corrected, rollover_mat
 
 """
 Fig phenophase codes
@@ -92,13 +104,16 @@ def wasps_init(phases):
 	return wasps
 
 #TODO: Implement power law dist for distances
-def detetct_collisions(N, tree_distances):
+def detetct_collisions(N, tree_distances, max_angles, min_angles, rollovers):
 	angles = np.random.uniform(0, 360, N)
-	# distances = np.random.normal(200, 50, N)
-	distances = np.array([0, 1, 2, 3]) * np.sqrt(2)
-	within_dist = distances[None, :] <= tree_distances[:, None]
-	print(within_dist)
-	
+	angles = np.array([0, 90, 180, 270])
+	distances = np.array([1, 1, 1, 1]) 
+	within_dist = distances[None, :] >= tree_distances[:, None]
+	within_upper_angle = angles[None, :] <= max_angles[:, None]
+	within_lower_angle = angles[None, :] >= min_angles[:, None]
+	within_angle = within_lower_angle & within_upper_angle
+	within_angle_corrected = within_angle ^ rollovers[:, None]
+	print(tree_distances , "\n", within_dist, "\n", within_angle_corrected)
 
 
 # Constants to be defined
@@ -130,20 +145,20 @@ f = (40, 5)
 phase_params = [f, a, b, c, d, e]
 fruit_params = (500, 50)
 
-trees = np.array([[1,2,3,4,5],[1,2,3,4,5]])
+trees = np.array([[1,2,3,4,5],[1.4,1.3,1.2,1.1,1]])
 
 
 # Code execution
 
 distances = distance_matrix(trees)
 angles = angle_matrix(trees)
+print(angles)
+min_angles, max_angles, rollovers = angle_limits(distances, angles, 2)
+# print(min_angles,"\n", max_angles, "\n", rollovers)
 phases, times, fruits = tree_states_init(5, phase_params, fruit_params)
 wasps = wasps_init(phases)
-print(phases, "\n", wasps, "\n", fruits)
-for i in range(20):
-	phases, times, fruits = update_state(phases, times, phase_params, fruits, fruit_params)
-	print(phases, times, fruits)
 
+detetct_collisions(5, distances[0], min_angles[0], max_angles[0], rollovers[0])
 
 
 # TODO: Maybe track where the minor arc overlaps +/- 180
