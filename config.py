@@ -1,3 +1,5 @@
+import numpy as np
+
 """
 Fig phenophase codes
 
@@ -31,11 +33,33 @@ wasp_params = (100, 10)
 # Define a space size (resolution in m)
 space_size = (10000, 10000) # 1km^2
 spacing = 99
+
+# Define a matrix of tree positions for null model
+def tree_grid(space, dist):
+	x, y = space
+	x_arr = np.linspace(0, x, x//dist)
+	y_arr = np.linspace(0, y, y//dist)
+	X, Y = np.meshgrid(x_arr, y_arr)
+	X = X.flatten()
+	Y = Y.flatten()
+	grid = np.vstack((X, Y))
+	return(grid)
+
+# Tree coordinates for null model
+trees = tree_grid(space_size, spacing)
+
+# Alternately supply specific coordinates for a given scenario format ([[x1,x2, ...], [y1, y2, ...]])
+trees = np.array([[1,2,3,4,5],[1.4,1.3,1.2,1.1,1]])
+
+# Radius of "catchment zone" of tree in meters
 r = 2
 
 # Time for running each iteration
 years = 0.5
 days = round(years * 365)
 
-# Number of iterations
-iterations = 1
+# Number of iterations to run the simulation for
+iterations = 5
+
+output_file_name = "results"
+output_file_name = output_file_name + ".csv"
