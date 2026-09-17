@@ -53,8 +53,7 @@ def simulate(config, setup, path):
 			collisions[:, multiple_collisions] = resolved
 		new_wasps = np.sum(collisions, axis = 1)
 		wasps[tree_index] -= N_wasps
-		wasps += new_wasps
-		return wasps
+		return new_wasps
 
 	def tree_states_init(n, phase_params = config.phase_params, fruit_params = config.fruit_params):
 		probabilities = [x for x in phase_params]
@@ -89,21 +88,32 @@ def simulate(config, setup, path):
 		wasps = wasps_init(phases)
 		population_size = np.zeros(config.days + 1)
 		population_size[0] = np.sum(wasps)
+		pop_receptive_tree = np.zeros(config.days + 1)
+		pop_receptive_tree[0] = np.sum(phases == 2)
 		for day in range(config.days):
 			source_trees = phases == 4
 			receptive_trees = phases ==2
+			new_wasps = np.zeros_like(wasps)
 			for ind, t in enumerate(source_trees):
 				if not t:
 					continue
-				wasps = detect_collisions(ind, receptive_trees, wasps, times)
+				new_wasps += detect_collisions(ind, receptive_trees, wasps, times)
+			wasps += new_wasps
+			wasps += (new_wasps * config.wasp_fecundity * (1 - (population_size[day]/8000000))).astype(int)
+			wasps =  np.maximum(wasps, 0)
 			phases, times, fruits = update_state(phases, times, fruits)
-			#TODO is this line necessary
-			wasps[np.isin(phases, {0, 1, 5})] = 0
 			population_size[day + 1] = np.sum(wasps)
-		row_df = pd.DataFrame({"Iteration": np.full((config.days + 1), i),
+			pop_receptive_tree[day + 1] = np.sum(receptive_trees)
+			if day % 356 == 0:
+				print(f"Iteration: {i}; year: {day/365}")
+		row_df = pd.DataFrame({"Iteration": np.full((config.days + 1), (i + 1)),
 								"Day": np.arange(config.days + 1),
-								"Population_size": population_size})
+								"Population_size": population_size,
+								"receptive_trees": pop_receptive_tree})
 		row_df.to_csv(f"{path}_{config.output_file_name}", mode = "a", index = False, header = False)
 
 
 	#TODO: include carrying capacity of wasps and reproduction term
+	#TODO: remove syconia for trees not in phase
+	#TODO: remove wasps in phase 4 from wasps_init
+	#TODO: try seeding a few source trees rather than all trees at day 0

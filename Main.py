@@ -12,6 +12,6 @@ for path in os.listdir(os.path.join(root, "configs")):
 		continue
 	config = config_parser.load_config(os.path.join(root, "configs", path))
 	setup = setup(config)
-	output_path = os.path.join(root, "results", path)
+	output_path = os.path.join(root, "results", os.path.splitext(path)[0])
 	simulate(config, setup, output_path)
 

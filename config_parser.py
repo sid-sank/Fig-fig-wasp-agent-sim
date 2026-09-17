@@ -12,6 +12,7 @@ class config_raw:
 	f: int
 	fruit_params: list
 	wasp_params: list
+	wasp_fecundity: int
 	dispersal_params: int
 	r: int
 	years: int
@@ -28,6 +29,7 @@ class config:
 	phase_params: list
 	fruit_params: tuple
 	wasp_params: tuple
+	wasp_fecundity: int
 	dispersal_params: int
 	trees: np.ndarray
 	r: int
@@ -58,6 +60,7 @@ def load_config(path):
 		phase_params = [raw_data.f, raw_data.a, raw_data.b, raw_data.c, raw_data.d, raw_data.e],
 		fruit_params = tuple(raw_data.fruit_params),
 		wasp_params = tuple(raw_data.wasp_params),
+		wasp_fecundity = raw_data.wasp_fecundity,
 		dispersal_params = tuple(raw_data.dispersal_params),
 		trees = trees,
 		r = raw_data.r,
