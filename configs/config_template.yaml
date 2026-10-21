@@ -21,9 +21,11 @@ f: 25.056
 
 # Mean and SD of number of synconia produced per tree on average
 fruit_params: [500, 50]
+syconium_galls: 50
 
 # Mean and SD of number of wasps per trees in phases containing wasps per tree in appropriate phase on day 1
-wasp_params: [300, 10]
+wasp_params: [9000, 1000]
+wasp_fecundity: 30
 
 # Whether to generate a grid of trees (null model) or to use actual spatial data
 grid: True
@@ -39,15 +41,16 @@ X: [100, 200, 300, 400, 500]
 Y: [100, 200, 300, 400, 500]
 
 # Radius of "olfactory broadcast zone" of tree in meters
-r: 2
+r: 40
 
 # Time for running each iteration
-years: 10
+years: 0.01
 
 # Number of iterations to run the simulation for
-iterations: 5
+iterations: 1
 
 # Suffix for output csv (main name is taken from this filename)
 output_file_name: "results"
 
-dispersal_params: [300, 30]
+dispersal_distance_mean: 1000
+dispersal_distance_sd: 100

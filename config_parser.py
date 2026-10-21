@@ -11,9 +11,11 @@ class config_raw:
 	e: int
 	f: int
 	fruit_params: list
+	syconium_galls: int
 	wasp_params: list
 	wasp_fecundity: int
-	dispersal_params: int
+	dispersal_distance_mean: int
+	dispersal_distance_sd: int
 	r: int
 	years: int
 	iterations: int
@@ -28,9 +30,10 @@ class config_raw:
 class config:
 	phase_params: list
 	fruit_params: tuple
+	syconium_galls: int
 	wasp_params: tuple
 	wasp_fecundity: int
-	dispersal_params: int
+	dispersal_params: tuple
 	trees: np.ndarray
 	r: int
 	days: int
@@ -59,9 +62,10 @@ def load_config(path):
 	parsed_data = config(
 		phase_params = [raw_data.f, raw_data.a, raw_data.b, raw_data.c, raw_data.d, raw_data.e],
 		fruit_params = tuple(raw_data.fruit_params),
+		syconium_galls = raw_data.syconium_galls,
 		wasp_params = tuple(raw_data.wasp_params),
 		wasp_fecundity = raw_data.wasp_fecundity,
-		dispersal_params = tuple(raw_data.dispersal_params),
+		dispersal_params = (raw_data.dispersal_distance_mean, raw_data.dispersal_distance_sd),
 		trees = trees,
 		r = raw_data.r,
 		days = int(raw_data.years * 365),
@@ -70,4 +74,3 @@ def load_config(path):
 		)
 	del raw_data
 	return parsed_data
-

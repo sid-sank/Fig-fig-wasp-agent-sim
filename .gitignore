@@ -5,3 +5,4 @@
 /results/*
 /configs/*
 !/configs/config_template.yaml
+/Simulation_alt
