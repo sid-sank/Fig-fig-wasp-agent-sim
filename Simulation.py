@@ -2,9 +2,6 @@
 
 """
 import numpy as np
-import pandas as pd
-import os
-
 
 # TODO: check continuity correction on round function
 def update_state(phases, times, fruits, config):
@@ -84,43 +81,25 @@ def wasps_init(phases, config):
 	return wasps
 
 # Code execution
-def simulate(config, setup, path):
-
-	# Setup
-	# Data collection
-	output_data = pd.DataFrame(columns = ["Iteration", "Day", "Population_size", "receptive_trees"])
-	output_data.to_csv(f"{path}_{config.output_file_name}", index = False)
-
-	# Main loop
-	for i in range(config.iterations):
-		phases, times, fruits = tree_states_init(setup, config)
-		wasps = wasps_init(phases, config)
-		population_size = np.zeros(config.days + 1)
-		population_size[0] = np.sum(wasps)
-		pop_receptive_tree = np.zeros(config.days + 1)
-		pop_receptive_tree[0] = np.sum(phases == 2)
-		for day in range(config.days):
-			source_trees = phases == 4
-			receptive_trees = phases ==2
-			new_wasps = np.zeros_like(wasps)
-			for ind, t in enumerate(source_trees):
-				if not t:
-					continue
-				new_wasps += detect_collisions(ind, receptive_trees, wasps, times, setup, config)
-			wasps += new_wasps * config.wasp_fecundity
-			wasps += new_wasps * config.wasp_fecundity * (1 - (wasps / (fruits * config.syconium_galls)))
-			wasps =  np.maximum(wasps, 0)
-			phases, times, fruits = update_state(phases, times, fruits, config)
-			population_size[day + 1] = np.sum(wasps)
-			pop_receptive_tree[day + 1] = np.sum(receptive_trees)
-			if day % 356 == 0:
-				print(f"Iteration: {i}; year: {day//365}")
-		row_df = pd.DataFrame({"Iteration": np.full((config.days + 1), (i + 1)),
-								"Day": np.arange(config.days + 1),
-								"Population_size": population_size,
-								"receptive_trees": pop_receptive_tree})
-		row_df.to_csv(f"{path}_{config.output_file_name}", mode = "a", index = False, header = False)
-
+def simulate(config, setup, iter):
+	phases, times, fruits = tree_states_init(setup, config)
+	wasps = wasps_init(phases, config)
+	population_size = np.zeros(config.days + 1)
+	population_size[0] = np.sum(wasps)
+	for day in range(config.days):
+		source_trees = phases == 4
+		receptive_trees = phases ==2
+		new_wasps = np.zeros_like(wasps)
+		for ind, t in enumerate(source_trees):
+			if not t:
+				continue
+			new_wasps += detect_collisions(ind, receptive_trees, wasps, times, setup, config)
+		wasps += new_wasps * config.wasp_fecundity
+		wasps += new_wasps * config.wasp_fecundity * (1 - (wasps / (fruits * config.syconium_galls)))
+		wasps =  np.maximum(wasps, 0)
+		phases, times, fruits = update_state(phases, times, fruits, config)
+		population_size[day + 1] = np.sum(wasps)
+	return population_size, iter
 
 	#TODO: include carrying capacity of wasps and reproduction term
 	#TODO: remove syconia for trees not in phase

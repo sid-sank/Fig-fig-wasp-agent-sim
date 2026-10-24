@@ -5,4 +5,7 @@
 /results/*
 /configs/*
 !/configs/config_template.yaml
-/Simulation_alt
+/*_alt.py
+.Rproj.user
+.Rdata
+.here

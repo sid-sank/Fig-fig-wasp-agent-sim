@@ -12,12 +12,12 @@
 
 
 # Each tuple represents lambda of the respective phase
-a: 9.975
-b: 4.238
-c: 27.332
-d: 2.154
-e: 2.495
-f: 25.056
+a: 22
+b: 10
+c: 23
+d: 8
+e: 10
+f: 25
 
 # Mean and SD of number of synconia produced per tree on average
 fruit_params: [500, 50]
